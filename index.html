@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Typewriter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --gutter: #484f58;
+  }
+  
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  
+  .header h1 {
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .header h1 span {
+    color: var(--accent);
+  }
+  
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(22, 27, 34, 0.8);
+    flex-wrap: wrap;
+  }
+  
+  .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .tool-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  
+  select {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+  }
+  
+  select:focus { border-color: var(--accent); }
+  
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  
+  .btn {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  
+  .btn:hover { background: var(--border); }
+  
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  
+  .btn-primary:hover { background: #4c8fe6; }
+  
+  /* Split Pane */
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+  
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  
+  .pane:first-child { border-right: 1px solid var(--border); }
+  
+  .pane-header {
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .pane-body {
+    flex: 1;
+    overflow: auto;
+    position: relative;
+  }
+  
+  /* Input */
+  #inputArea {
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    resize: none;
+    outline: none;
+    tab-size: 2;
+  }
+  
+  #inputArea::placeholder { color: var(--text-muted); }
+  
+  /* Output */
+  .editor {
+    padding: 0;
+    min-height: 100%;
+    counter-reset: line;
+  }
+  
+  .line {
+    display: flex;
+    min-height: 23.8px;
+    line-height: 23.8px;
+  }
+  
+  .line-num {
+    width: 50px;
+    text-align: right;
+    padding-right: 16px;
+    color: var(--gutter);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  
+  .line-content {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    white-space: pre;
+    flex: 1;
+    padding-right: 16px;
+  }
+  
+  /* Cursor */
+  .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 18px;
+    background: var(--accent);
+    vertical-align: text-bottom;
+    animation: blink 1s step-end infinite;
+    margin-left: 1px;
+  }
+  
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+  
+  /* Syntax Colors */
+  .tok-keyword { color: #ff7b72; }
+  .tok-string { color: #a5d6ff; }
+  .tok-number { color: #79c0ff; }
+  .tok-comment { color: #8b949e; font-style: italic; }
+  .tok-function { color: #d2a8ff; }
+  .tok-tag { color: #7ee787; }
+  .tok-attr { color: #79c0ff; }
+  .tok-operator { color: #ff7b72; }
+  .tok-builtin { color: #ffa657; }
+  .tok-punct { color: #8b949e; }
+  .tok-type { color: #ffa657; }
+  .tok-decorator { color: #d2a8ff; }
+  
+  /* Status */
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+  }
+  
+  .status-dot.typing { background: #3fb950; animation: pulse 1s infinite; }
+  .status-dot.idle { background: var(--gutter); }
+  .status-dot.done { background: var(--accent); }
+  
+  @keyframes pulse { 50% { opacity: 0.5; } }
+  
+  @media (max-width: 768px) {
+    .split { grid-template-columns: 1fr; }
+    .pane:first-child { border-right: none; border-bottom: 1px solid var(--border); max-height: 40vh; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span>▸</span> Code Typewriter</h1>
+</div>
+
+<div class="toolbar">
+  <div class="tool-group">
+    <span class="tool-label">Language</span>
+    <select id="lang">
+      <option value="javascript">JavaScript</option>
+      <option value="python">Python</option>
+      <option value="html">HTML</option>
+    </select>
+  </div>
+  
+  <div class="tool-group speed-control">
+    <span class="tool-label">Speed</span>
+    <input type="range" id="speed" min="5" max="150" value="50">
+    <span class="tool-label" id="speedMs">50ms</span>
+  </div>
+  
+  <div class="tool-group">
+    <button class="btn btn-primary" id="playBtn" onclick="startTyping()">▶ Play</button>
+    <button class="btn" id="replayBtn" onclick="replay()" style="display:none">↻ Replay</button>
+    <button class="btn" id="pauseBtn" onclick="togglePause()" style="display:none">⏸ Pause</button>
+  </div>
+</div>
+
+<div class="split">
+  <div class="pane">
+    <div class="pane-header">Input</div>
+    <div class="pane-body">
+      <textarea id="inputArea" placeholder="Paste your code here...&#10;&#10;Try some JavaScript, Python, or HTML."></textarea>
+    </div>
+  </div>
+  
+  <div class="pane">
+    <div class="pane-header">Output</div>
+    <div class="pane-body" id="outputBody">
+      <div class="editor" id="editor">
+        <div class="line">
+          <div class="line-num">1</div>
+          <div class="line-content"><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="status">
+  <div>
+    <span class="status-dot idle" id="statusDot"></span>
+    <span id="statusText">Ready</span>
+  </div>
+  <div id="charCount"></div>
+</div>
+
+<script>
+// Syntax highlighting rules
+const rules = {
+  javascript: [
+    { re: /(\/\/.*)/g, cls: 'comment' },
+    { re: /(\/\*[\s\S]*?\*\/)/g, cls: 'comment' },
+    { re: /\b(const|let|var|function|return|if|else|for|while|do|switch|case|break|continue|new|this|class|extends|import|export|from|default|async|await|try|catch|throw|finally|typeof|instanceof|in|of|yield)\b/g, cls: 'keyword' },
+    { re: /\b(true|false|null|undefined|NaN|Infinity)\b/g, cls: 'builtin' },
+    { re: /\b(console|Math|Array|Object|String|Number|Promise|Map|Set|JSON|document|window)\b/g, cls: 'type' },
+    { re: /(\b[a-zA-Z_$][\w$]*)\s*(?=\()/g, cls: 'function' },
+    { re: /(["'`])(?:(?!\1|\\).|\\.)*?\1/g, cls: 'string' },
+    { re: /\b(\d+\.?\d*(?:e[+-]?\d+)?)\b/g, cls: 'number' },
+    { re: /(=>|[+\-*/%=!<>&|^~?:]+)/g, cls: 'operator' },
+    { re: /([{}()\[\];,.])/g, cls: 'punct' },
+  ],
+  python: [
+    { re: /(#.*)/g, cls: 'comment' },
+    { re: /("""[\s\S]*?"""|'''[\s\S]*?''')/g, cls: 'string' },
+    { re: /\b(def|class|if|elif|else|for|while|return|import|from|as|try|except|finally|raise|with|yield|lambda|pass|break|continue|and|or|not|is|in|global|nonlocal|assert|async|await)\b/g, cls: 'keyword' },
+    { re: /\b(True|False|None)\b/g, cls: 'builtin' },
+    { re: /\b(print|len|range|int|str|float|list|dict|set|tuple|type|isinstance|enumerate|zip|map|filter|sorted|open|super|self)\b/g, cls: 'type' },
+    { re: /(@\w+)/g, cls: 'decorator' },
+    { re: /(\b[a-zA-Z_]\w*)\s*(?=\()/g, cls: 'function' },
+    { re: /(["'])(?:(?!\1|\\).|\\.)*?\1/g, cls: 'string' },
+    { re: /\b(\d+\.?\d*(?:e[+-]?\d+)?)\b/g, cls: 'number' },
+    { re: /([+\-*/%=!<>&|^~:@]+)/g, cls: 'operator' },
+    { re: /([{}()\[\];,.])/g, cls: 'punct' },
+  ],
+  html: [
+    { re: /(&lt;!--[\s\S]*?--&gt;)/g, cls: 'comment' },
+    { re: /(&lt;\/?)([\w-]+)/g, cls: 'tag', replace: '<span class="tok-punct">$1</span><span class="tok-tag">$2</span>' },
+    { re: /\b([\w-]+)(=)/g, cls: 'attr', replace: '<span class="tok-attr">$1</span><span class="tok-punct">$2</span>' },
+    { re: /(["'])(?:(?!\1).)*?\1/g, cls: 'string' },
+    { re: /(&gt;|&lt;|\/&gt;)/g, cls: 'punct' },
+  ]
+};
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function highlight(text, lang) {
+  let escaped = escapeHtml(text);
+  const langRules = rules[lang] || rules.javascript;
+  
+  // Tokenize approach: find all matches, sort by position, apply non-overlapping
+  const tokens = [];
+  
+  for (const rule of langRules) {
+    const re = new RegExp(rule.re.source, rule.re.flags);
+    let m;
+    while ((m = re.exec(escaped)) !== null) {
+      tokens.push({
+        start: m.index,
+        end: m.index + m[0].length,
+        text: m[0],
+        cls: rule.cls,
+        replace: rule.replace,
+        match: m
+      });
+    }
+  }
+  
+  // Sort by start position, prefer longer matches
+  tokens.sort((a, b) => a.start - b.start || b.end - a.end);
+  
+  // Non-overlapping
+  let result = '';
+  let pos = 0;
+  const used = [];
+  
+  for (const tok of tokens) {
+    if (tok.start < pos) continue;
+    result += escaped.slice(pos, tok.start);
+    if (tok.replace) {
+      result += tok.text.replace(new RegExp(tok.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), tok.replace);
+    } else {
+      result += `<span class="tok-${tok.cls}">${tok.text}</span>`;
+    }
+    pos = tok.end;
+  }
+  result += escaped.slice(pos);
+  
+  return result;
+}
+
+let typing = false;
+let paused = false;
+let charIdx = 0;
+let timerId = null;
+let fullText = '';
+
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot ' + state;
+  txt.textContent = text;
+}
+
+function startTyping() {
+  const code = document.getElementById('inputArea').value;
+  if (!code.trim()) return;
+  
+  fullText = code;
+  charIdx = 0;
+  typing = true;
+  paused = false;
+  
+  document.getElementById('playBtn').style.display = 'none';
+  document.getElementById('replayBtn').style.display = 'none';
+  document.getElementById('pauseBtn').style.display = '';
+  document.getElementById('pauseBtn').textContent = '⏸ Pause';
+  
+  setStatus('typing', 'Typing...');
+  typeNext();
+}
+
+function typeNext() {
+  if (!typing || paused) return;
+  
+  if (charIdx >= fullText.length) {
+    finishTyping();
+    return;
+  }
+  
+  charIdx++;
+  renderOutput();
+  
+  const speed = parseInt(document.getElementById('speed').value);
+  const ch = fullText[charIdx - 1];
+  let delay = speed;
+  
+  // Natural rhythm
+  if (ch === '\n') delay = speed * 3;
+  else if (ch === ' ') delay = speed * 0.5;
+  else if (';.{}'.includes(ch)) delay = speed * 2;
+  
+  timerId = setTimeout(typeNext, delay);
+  
+  document.getElementById('charCount').textContent = `${charIdx} / ${fullText.length} chars`;
+}
+
+function renderOutput() {
+  const lang = document.getElementById('lang').value;
+  const typed = fullText.slice(0, charIdx);
+  const lines = typed.split('\n');
+  const editor = document.getElementById('editor');
+  
+  let html = '';
+  for (let i = 0; i < lines.length; i++) {
+    const highlighted = highlight(lines[i], lang);
+    const isLast = i === lines.length - 1;
+    html += `<div class="line">
+      <div class="line-num">${i + 1}</div>
+      <div class="line-content">${highlighted}${isLast ? '<span class="cursor"></span>' : ''}</div>
+    </div>`;
+  }
+  
+  editor.innerHTML = html;
+  
+  // Auto-scroll
+  const body = document.getElementById('outputBody');
+  body.scrollTop = body.scrollHeight;
+}
+
+function finishTyping() {
+  typing = false;
+  clearTimeout(timerId);
+  setStatus('done', 'Complete');
+  document.getElementById('playBtn').style.display = 'none';
+  document.getElementById('pauseBtn').style.display = 'none';
+  document.getElementById('replayBtn').style.display = '';
+}
+
+function togglePause() {
+  paused = !paused;
+  const btn = document.getElementById('pauseBtn');
+  if (paused) {
+    btn.textContent = '▶ Resume';
+    setStatus('idle', 'Paused');
+  } else {
+    btn.textContent = '⏸ Pause';
+    setStatus('typing', 'Typing...');
+    typeNext();
+  }
+}
+
+function replay() {
+  startTyping();
+}
+
+document.getElementById('speed').addEventListener('input', e => {
+  document.getElementById('speedMs').textContent = e.target.value + 'ms';
+});
+
+// Default sample code
+document.getElementById('inputArea').value = `// Binary search implementation
+function binarySearch(arr, target) {
+  let left = 0;
+  let right = arr.length - 1;
+
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+    const value = arr[mid];
+
+    if (value === target) {
+      return mid;
+    } else if (value < target) {
+      left = mid + 1;
+    } else {
+      right = mid - 1;
+    }
+  }
+
+  return -1;
+}
+
+const sorted = [1, 3, 5, 7, 9, 11, 13, 15];
+const result = binarySearch(sorted, 7);
+console.log(\`Found at index: \${result}\`);`;
+</script>
+</body>
+</html>
